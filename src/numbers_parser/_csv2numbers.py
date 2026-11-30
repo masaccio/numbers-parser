@@ -207,6 +207,18 @@ class MergeTransformer(Transformer):
         row[self.dest] = value if value is not None else ""
 
 
+class AbsTransformer(Transformer):
+    """Transformer for column ABS operations."""
+
+    def transform_row(self, row: dict[Any, Any]) -> None:
+        """Select negative values for a row."""
+        value: float | str = ""
+        for col in self.sources:
+            if row.get(col, ""):
+                value = abs(float(row[col]))
+        row[self.dest] = value
+
+
 class NegTransformer(Transformer):
     """Transformer for column NEG operations."""
 
@@ -275,10 +287,11 @@ class LookupTransformer(Transformer):
 
 
 TRANSFORMERS = {
+    "abs": AbsTransformer,
+    "lookup": LookupTransformer,
     "merge": MergeTransformer,
     "neg": NegTransformer,
     "pos": PosTransformer,
-    "lookup": LookupTransformer,
 }
 
 

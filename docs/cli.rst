@@ -132,6 +132,15 @@ Columns can be merged and new columns created using simple functions. The `--tra
 +-------------+---------------------------------+---------------------------------------------------------------------+
 | Function    | Arguments                       | Description                                                         |
 +-------------+---------------------------------+---------------------------------------------------------------------+
+| ``ABS``     | ``dest=ABS:source``             | The ``dest`` column contains absolute values of a column.           |
++-------------+---------------------------------+---------------------------------------------------------------------+
+| ``LOOKUP``  | ``dest=LOOKUP:source;filename`` | A lookup map is read from ``filename`` which must be an Apple       |
+|             |                                 | Numbers file containing a single table of two columns. The table    |
+|             |                                 | is used to match against ``source``, searching the first column     |
+|             |                                 | for matches and writing the corresponding value from the second     |
+|             |                                 | column to ``dest``. Values are chosen based on the longest          |
+|             |                                 | matching substring.                                                 |
++-------------+---------------------------------+---------------------------------------------------------------------+
 | ``MERGE``   | ``dest=MERGE:source``           | The ``dest`` column is written with values from one or more columns |
 |             |                                 | indicated by ``source``. For multiple columns, which are separated  |
 |             |                                 | by ``;``, the first empty value is chosen.                          |
@@ -143,13 +152,6 @@ Columns can be merged and new columns created using simple functions. The `--tra
 | ``POS``     | ``dest=NEG:source``             | The ``dest`` column contains values of any column that is           |
 |             |                                 | positive. This is useful for isolating credits from account         |
 |             |                                 | exports.                                                            |
-+-------------+---------------------------------+---------------------------------------------------------------------+
-| ``LOOKUP``  | ``dest=LOOKUP:source;filename`` | A lookup map is read from ``filename`` which must be an Apple       |
-|             |                                 | Numbers file containing a single table of two columns. The table    |
-|             |                                 | is used to match against ``source``, searching the first column     |
-|             |                                 | for matches and writing the corresponding value from the second     |
-|             |                                 | column to ``dest``. Values are chosen based on the longest          |
-|             |                                 | matching substring.                                                 |
 +-------------+---------------------------------+---------------------------------------------------------------------+
 
 Examples:

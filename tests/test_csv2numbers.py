@@ -347,6 +347,40 @@ def test_transforms_format_3(script_runner: ScriptRunner, tmp_path: Path) -> Non
 
 
 @pytest.mark.script_launch_mode("inprocess")
+def test_transforms_format_abs(script_runner: ScriptRunner, tmp_path: Path) -> None:
+    """Test conversion with transformation."""
+    csv_path = str(tmp_path / "format-abs.csv")
+    shutil.copy("tests/data/format-abs.csv", csv_path)
+
+    ret = script_runner.run(
+        [
+            "csv2numbers",
+            "--transform=Amount=ABS:Amount",
+            csv_path,
+        ],
+        print_result=False,
+    )
+
+    assert ret.stdout == ""
+    assert ret.stderr == ""
+    assert ret.success
+    numbers_path = Path(csv_path).with_suffix(".numbers")
+    assert numbers_path.exists()
+
+    doc = Document(str(numbers_path))
+    table = doc.sheets[0].tables[0]
+    assert [table.cell(row, 2).value for row in range(table.num_rows)] == [
+        "Amount",
+        "",
+        1.40,
+        100.00,
+        10.00,
+        20.40,
+        9.49,
+    ]
+
+
+@pytest.mark.script_launch_mode("inprocess")
 def test_transforms_lookup(script_runner: ScriptRunner, tmp_path: Path) -> None:
     """Test conversion with transformation."""
     csv_path = str(tmp_path / "matches.csv")
