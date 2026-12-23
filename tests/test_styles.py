@@ -495,3 +495,15 @@ def test_add_bg_image(configurable_save_file: Path) -> None:
     bg_0_1 = _style(table.cell(0, 1)).bg_image
     assert bg_0_1 is not None
     assert bg_0_1.filename == "cat.jpg"
+
+
+def test_generated_style_names_are_unique() -> None:
+    """Test that generated names follow the highest number, not the latest one."""
+    doc = Document()
+    bold = doc.add_style(name="Custom Style 5", bold=True)
+    doc.add_style(name="Custom Style 2", italic=True)
+
+    names = [doc.add_style().name for _ in range(4)]
+
+    assert names == [f"Custom Style {x}" for x in range(6, 10)]
+    assert doc.styles["Custom Style 5"] is bold

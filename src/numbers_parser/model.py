@@ -2271,7 +2271,7 @@ class NumbersModel(Cacheable):
         if len(custom_styles) > 0:
             offset = len("Custom Style ")
             custom_style_ids = [int(x[offset:]) for x in custom_styles]
-            return "Custom Style " + str(custom_style_ids[-1] + 1)
+            return "Custom Style " + str(max(custom_style_ids) + 1)
         return "Custom Style 1"
 
     @property
@@ -2305,7 +2305,7 @@ class NumbersModel(Cacheable):
             m.group(1) for x in current_formats if (m := re.fullmatch(r"Custom Format (\d+)", x))
         ]
         if len(format_ids) > 0:
-            last_id = int(format_ids[-1])
+            last_id = max(int(x) for x in format_ids)
             return f"Custom Format {last_id + 1}"
         return "Custom Format 1"
 

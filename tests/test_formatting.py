@@ -779,6 +779,18 @@ def test_currency_symbols() -> None:
     assert table.cell(0, 0).formatted_value == "€\t(12.5)"
 
 
+def test_generated_custom_format_names_are_unique() -> None:
+    """Test that generated names follow the highest number, not the latest one."""
+    doc = Document()
+    for name in ["Custom Format", "Custom Format 5", "Custom Format 4"]:
+        doc.add_custom_format(name=name, type="text")
+
+    names = [doc.add_custom_format(type="text").name for _ in range(3)]
+
+    assert names == ["Custom Format 6", "Custom Format 7", "Custom Format 8"]
+    assert len(doc.custom_formats) == 6
+
+
 def test_write_custom_numbers(configurable_save_file: Path, pytestconfig: pytest.Config) -> None:
     """Test creating, saving, and validating custom number formats."""
     if pytestconfig.getoption("max_check_fails") is not None:
