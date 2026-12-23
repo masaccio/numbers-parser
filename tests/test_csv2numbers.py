@@ -409,3 +409,56 @@ def test_transforms_lookup(script_runner: ScriptRunner, tmp_path: Path) -> None:
     cls = Transformer("XX", "YY")
     with pytest.raises(NotImplementedError):
         cls.transform_row({})
+
+
+@pytest.mark.parametrize(
+    ("contents", "args", "expected"),
+    [
+        # Repeated and empty column names
+        ("a,b,a\n1,2,3\n", [], [["a", "b", "a"], [1.0, 2.0, 3.0]]),
+        ("a,,\n1,2,3\n", [], [["a", "", ""], [1.0, 2.0, 3.0]]),
+        ("a,b,a\n1,2,3\n", ["--delete=2"], [["a", "b"], [1.0, 2.0]]),
+        ("a,b,a\n1,2,3\n", ["--delete=a"], [["b", "a"], [2.0, 3.0]]),
+        ("a,b,a\n1,2,3\n", ["--rename=2:c"], [["a", "b", "c"], [1.0, 2.0, 3.0]]),
+        # Rows that are shorter and longer than the header
+        ("a,b\n1\n2,3\n", ["--delete=b"], [["a"], [1.0], [2.0]]),
+        ("a,b\n1,2,3\n4,5\n", [], [["a", "b", ""], [1.0, 2.0, 3.0], [4.0, 5.0, ""]]),
+        ("a,b\n1,2,\n", [], [["a", "b"], [1.0, 2.0]]),
+        ("1\n2,3\n", ["--no-header"], [[1.0, ""], [2.0, 3.0]]),
+        ("a,b\n1,2\n\n3,4\n", ["--delete=b"], [["a"], [1.0], [None], [3.0]]),
+        # Missing dates
+        ("a,b\n1\n2,\n", ["--date=b"], [["a", "b"], [1.0, ""], [2.0, ""]]),
+    ],
+)
+@pytest.mark.script_launch_mode("inprocess")
+def test_irregular_columns(
+    script_runner: ScriptRunner,
+    tmp_path: Path,
+    contents: str,
+    args: list[str],
+    expected: list[list[object]],
+) -> None:
+    """Test that no data is lost if columns can not be identified by a unique name."""
+    csv_path = tmp_path / "irregular.csv"
+    csv_path.write_text(contents, encoding="utf-8")
+    ret = script_runner.run(["csv2numbers", *args, str(csv_path)], print_result=False)
+    assert ret.stderr == ""
+    assert ret.success
+
+    table = Document(csv_path.with_suffix(".numbers")).sheets[0].tables[0]
+    rows = table.rows(values_only=True)
+    width = len(expected[0])
+    assert [row[:width] for row in rows[: len(expected)]] == expected
+    assert not any(value for row in rows for value in row[width:])
+
+
+@pytest.mark.parametrize("args", [[], ["--no-header"]])
+@pytest.mark.script_launch_mode("inprocess")
+def test_empty_csv(script_runner: ScriptRunner, tmp_path: Path, args: list[str]) -> None:
+    """Test that an empty CSV file is converted to an empty table."""
+    csv_path = tmp_path / "empty.csv"
+    csv_path.touch()
+    ret = script_runner.run(["csv2numbers", *args, str(csv_path)], print_result=False)
+    assert ret.stderr == ""
+    assert ret.success
+    assert csv_path.with_suffix(".numbers").exists()

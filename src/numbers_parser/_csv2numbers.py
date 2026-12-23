@@ -12,6 +12,7 @@ import sys
 from copy import copy
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
+from itertools import zip_longest
 from pathlib import Path
 from typing import Any, cast
 
@@ -34,6 +35,7 @@ class Converter:
     encoding: str = "utf-8"
     password: str | None = None
     header: list[Any] | None = field(init=False, default=None)
+    titles: dict[int, str] = field(init=False, default_factory=dict)
     data: list[Any] = field(init=False, default_factory=list)
 
     def __post_init__(self) -> None:
@@ -52,7 +54,7 @@ class Converter:
                 if self.no_header:
                     self.header = None
                 else:
-                    self.header = [str(col or "") for col in next(csvreader)]
+                    self.header = [str(col or "") for col in next(csvreader, [])]
                     lineno += 1
                 self.data = []
                 for row in csvreader:
@@ -71,10 +73,12 @@ class Converter:
 
     def _transform_data(self) -> None:
         """Apply type transformations to the data based in current configuration."""
-        if self.no_header:
-            self.header = list(range(len(self.data[0])))
-        self.header = cast("list[str]", self.header)
-        self.data = [dict(dict(zip(self.header, row, strict=False)).items()) for row in self.data]
+        self.header = self._unique_header()
+        self.data = [
+            # Blank lines have no values
+            dict(zip_longest(self.header, row[: len(self.header)], fillvalue="")) if row else {}
+            for row in self.data
+        ]
         if self.reverse:
             self.data = list(reversed(self.data))
         is_date_column = {}
@@ -86,11 +90,36 @@ class Converter:
                 if self.whitespace:
                     row[k] = re.sub(r"\s+", " ", v.strip())
                 if self.date_columns is not None and is_date_column.get(k):
-                    row[k] = self._parse_date(v)
+                    if v.strip():
+                        row[k] = self._parse_date(v)
                 else:
                     # Attempt to coerce value into float
                     with contextlib.suppress(ValueError):
                         row[k] = float(v.replace(",", ""))
+
+    def _unique_header(self) -> list[Any]:
+        """
+        Return a unique key for every column in the data.
+
+        Columns without a name, or whose name is already in use, are identified
+        by their index. Their original names are kept for saving.
+        """
+        if self.no_header:
+            return list(range(max((len(row) for row in self.data), default=0)))
+
+        header: list[str | int] = []
+        for i, name in enumerate(self.header or []):
+            if name == "" or name in header:
+                self.titles[i] = name
+                header.append(i)
+            else:
+                header.append(name)
+        # Values beyond the header are kept, but not delimiters at the end of a row
+        num_columns = max((i for row in self.data for i, v in enumerate(row, 1) if v), default=0)
+        for i in range(len(header), num_columns):
+            self.titles[i] = ""
+            header.append(i)
+        return header
 
     def _column_key(self, column: str | int) -> str | int:
         """Resolve an index against named headers; retain keys for headerless CSVs."""
@@ -128,7 +157,7 @@ class Converter:
             self.header.remove(col)
         for row in self.data:
             for col in columns:
-                del row[col]
+                row.pop(col, None)
 
     def transform_columns(self, columns: list[Transformer] | None) -> None:
         """Perform column transformations."""
@@ -147,7 +176,9 @@ class Converter:
         doc = Document(num_rows=2, num_cols=2, password=self.password)
         table = doc.sheets[0].tables[0]
 
-        data: list[Any] = [] if self.no_header or self.header is None else [self.header]
+        data: list[Any] = []
+        if not self.no_header and self.header is not None:
+            data.append([self.titles.get(name, name) for name in self.header])
         data += [list(row.values()) for row in self.data]
 
         for row_num, row in enumerate(data):
