@@ -338,6 +338,38 @@ OTHER_FORMAT_REF = [
 ]
 
 
+@pytest.mark.parametrize(
+    ("seconds", "expected"),
+    [
+        (59.9994, "0m 59s 999ms"),
+        (59.9996, "1m 0s 0ms"),
+        (1.9999, "0m 2s 0ms"),
+        (3599.9999, "60m 0s 0ms"),
+        (61.5, "1m 1s 500ms"),
+    ],
+)
+def test_duration_rounding(
+    configurable_save_file: Path,
+    seconds: float,
+    expected: str,
+) -> None:
+    """Test that rounded milliseconds carry into larger units."""
+    doc = Document()
+    table = doc.sheets[0].tables[0]
+    table.write(1, 1, timedelta(seconds=seconds))
+    table.set_cell_formatting(
+        1,
+        1,
+        "duration",
+        duration_style=DurationStyle.SHORT,
+        duration_unit_largest=DurationUnits.MINUTE,
+        duration_unit_smallest=DurationUnits.MILLISECOND,
+    )
+    doc.save(configurable_save_file)
+    table = Document(configurable_save_file).sheets[0].tables[0]
+    assert table.cell(1, 1).formatted_value == expected
+
+
 def test_duration_formatting() -> None:
     """Test duration cell formatting."""
     doc = Document("tests/data/duration_112.numbers")
