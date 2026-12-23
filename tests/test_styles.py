@@ -466,6 +466,27 @@ def test_empty_styles(configurable_save_file: Path) -> None:
                 assert _style(new_table.cell(row, col)).name == body_style
 
 
+def test_similar_cell_styles(configurable_save_file: Path) -> None:
+    """Test that cell styles whose attributes have the same digits are not mixed up."""
+    colors = [
+        RGB(1, 11, 1),
+        RGB(11, 1, 1),
+        RGB(255, 0, 0),
+        RGB(25, 50, 0),
+        [RGB(1, 2, 3), RGB(4, 5, 6)],
+        [RGB(12, 3, 4), RGB(5, 6, 0)],
+        [RGB(1, 23, 4), RGB(5, 6, 0)],
+    ]
+    doc = Document(num_rows=len(colors), num_cols=1, num_header_rows=0, num_header_cols=0)
+    table = doc.sheets[0].tables[0]
+    for row, color in enumerate(colors):
+        table.write(row, 0, "color", style=doc.add_style(bg_color=color))
+    doc.save(configurable_save_file)
+
+    table = Document(configurable_save_file).sheets[0].tables[0]
+    assert [table.cell(row, 0).style.bg_color for row in range(len(colors))] == colors
+
+
 def test_add_bg_image(configurable_save_file: Path) -> None:
     """Test adding background images to styles."""
     doc = Document()
