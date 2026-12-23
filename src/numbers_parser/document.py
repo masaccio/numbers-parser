@@ -18,6 +18,7 @@ from numbers_parser.cell import (
     CustomFormatting,
     Formatting,
     MergedCell,
+    MergeReference,
     Style,
     TextCell,
 )
@@ -1500,6 +1501,8 @@ class Table(Cacheable):
                 for col in range(self.num_cols):
                     self.write(row, col, default)
 
+        self._shift_merges(0, start_row, num_rows)
+
     def add_column(
         self,
         num_cols: int = 1,
@@ -1564,6 +1567,8 @@ class Table(Cacheable):
                 for col in range(start_col, start_col + num_cols):
                     self.write(row, col, default)
 
+        self._shift_merges(1, start_col, num_cols)
+
     def delete_row(
         self,
         num_rows: int = 1,
@@ -1611,6 +1616,8 @@ class Table(Cacheable):
                     self._data[row][col].row = row
                     self._data[row][col].col = col
 
+        self._shift_merges(0, self.num_rows if start_row is None else start_row, -num_rows)
+
     def delete_column(
         self,
         num_cols: int = 1,
@@ -1656,6 +1663,29 @@ class Table(Cacheable):
 
         self.num_cols -= num_cols
         self._model.number_of_columns(self._table_id, self.num_cols)
+
+        self._shift_merges(1, self.num_cols if start_col is None else start_col, -num_cols)
+
+    def _shift_merges(self, axis: int, start: int, count: int) -> None:
+        """Update merged ranges after inserting or, if count is negative, deleting cells."""
+        merge_cells = self._model.merge_cells(self._table_id)
+        if len(merge_cells.merge_cells()) == 0:
+            return
+        merge_cells.shift(axis, start, count)
+        self._model.mark_merges_modified(self._table_id)
+
+        for row, cells in enumerate(self._data):
+            for col, cell in enumerate(cells):
+                merge = merge_cells.get((row, col))
+                border = cell._border
+                if isinstance(cell, MergedCell) and not isinstance(merge, MergeReference):
+                    # The cell is now the first cell of a range, or is no longer merged
+                    cells[col] = Cell._empty_cell(self._table_id, row, col, self._model)
+                elif isinstance(merge, MergeReference) and not isinstance(cell, MergedCell):
+                    cells[col] = Cell._merged_cell(self._table_id, row, col, self._model)
+                else:
+                    cell._set_merge(merge)
+                cells[col]._border.copy_values(border)
 
     def merge_cells(self, cell_range: str | list[str]) -> None:  # noqa: C901
         """
@@ -1724,6 +1754,7 @@ class Table(Cacheable):
             num_rows = row_end - row_start + 1
             num_cols = col_end - col_start + 1
             merge_cells.add_anchor(row_start, col_start, (num_rows, num_cols))
+            self._model.mark_merges_modified(self._table_id)
             for row in range(row_start, row_end + 1):
                 for col in range(col_start, col_end + 1):
                     if row == row_start and col == col_start:

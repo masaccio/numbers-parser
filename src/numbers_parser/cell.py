@@ -562,6 +562,13 @@ class CellBorder:
         self._bottom_merged = bottom_merged
         self._left_merged = left_merged
 
+    def copy_values(self, other: CellBorder) -> None:
+        """Copy the borders, but not the hidden merged edges, from another cell."""
+        self._top = other._top
+        self._right = other._right
+        self._bottom = other._bottom
+        self._left = other._left
+
     @property
     def top(self) -> Border | None:
         """Return or set the top border."""
