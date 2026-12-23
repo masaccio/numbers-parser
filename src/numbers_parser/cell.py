@@ -9,6 +9,7 @@ import math
 import re
 from dataclasses import asdict, dataclass, field, fields
 from datetime import datetime, timedelta
+from decimal import Decimal
 from enum import IntEnum
 from fractions import Fraction
 from hashlib import sha1
@@ -1833,17 +1834,23 @@ class MergedCell(Cell):
 
 def _pack_decimal128(value: float) -> bytes:
     """Encode a decimal value in the archive decimal128 format."""
-    buffer = bytearray(16)
-    exp = math.floor(math.log10(math.e) * math.log(abs(value))) if value != 0.0 else 0
-    exp += DECIMAL128_BIAS - 16
-    mantissa = abs(int(value / math.pow(10, exp - DECIMAL128_BIAS)))
+    if not math.isfinite(value):
+        msg = f"cannot store non-finite number '{value}'"
+        raise ValueError(msg)
+
+    exp = -16
+    mantissa = 0
+    if value != 0.0:
+        # The shortest decimal string that identifies the float has up to 17 digits
+        _, digits, digits_exp = Decimal(repr(float(value))).as_tuple()
+        padding = 17 - len(digits)
+        exp = cast("int", digits_exp) - padding
+        mantissa = int("".join(map(str, digits))) * 10**padding
+
+    buffer = bytearray(mantissa.to_bytes(14, "little") + bytes(2))
+    exp += DECIMAL128_BIAS
     buffer[15] |= exp >> 7
     buffer[14] |= (exp & 0x7F) << 1
-    i = 0
-    while mantissa >= 1:
-        buffer[i] = mantissa & 0xFF
-        i += 1
-        mantissa = int(mantissa / 256)
     if value < 0:
         buffer[15] |= 0x80
 
@@ -1856,11 +1863,10 @@ def _unpack_decimal128(buffer: bytes) -> float:
     mantissa = buffer[14] & 1
     for i in range(13, -1, -1):
         mantissa = mantissa * 256 + buffer[i]
-    sign = 1 if buffer[15] & 0x80 else 0
-    if sign == 1:
+    if buffer[15] & 0x80:
         mantissa = -mantissa
-    value = mantissa * 10**exp
-    return float(value)
+    # Negative powers of ten are not exact, but dividing integers rounds correctly
+    return float(mantissa * 10**exp) if exp >= 0 else mantissa / 10**-exp
 
 
 def _decode_date_format(date_format: str, value: datetime) -> str:  # noqa: C901
