@@ -2092,28 +2092,19 @@ class NumbersModel(Cacheable):
         for _, cells in enumerate(data):
             for _, cell in enumerate(cells):
                 if cell._style is not None and cell._style._update_cell_style:
+                    bg_color: Any = cell._style.bg_color
+                    if isinstance(bg_color, list):
+                        bg_color = tuple(bg_color)
                     fingerprint = (
-                        str(cell._style.alignment.vertical)
-                        + str(cell._style.first_indent)
-                        + str(cell._style.left_indent)
-                        + str(cell._style.right_indent)
-                        + str(cell._style.text_inset)
-                        + str(cell._style.text_wrap)
+                        cell._style.alignment.vertical,
+                        cell._style.first_indent,
+                        cell._style.left_indent,
+                        cell._style.right_indent,
+                        cell._style.text_inset,
+                        cell._style.text_wrap,
+                        bg_color,
+                        cell._style.bg_image.filename if cell._style.bg_image else None,
                     )
-
-                    if cell._style.bg_color is not None:
-                        if isinstance(cell._style.bg_color, list):
-                            for color in cell._style.bg_color:
-                                fingerprint += str(color.r) + str(color.g) + str(color.b)
-                        else:
-                            fingerprint += (
-                                str(cell._style.bg_color.r)
-                                + str(cell._style.bg_color.g)
-                                + str(cell._style.bg_color.b)
-                            )
-
-                    if cell._style.bg_image is not None:
-                        fingerprint += cell._style.bg_image.filename
 
                     if fingerprint not in cell_styles:
                         cell_styles[fingerprint] = self.add_cell_style(cell._style)
