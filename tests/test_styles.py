@@ -468,7 +468,7 @@ def test_empty_styles(configurable_save_file: Path) -> None:
 
 def test_similar_cell_styles(configurable_save_file: Path) -> None:
     """Test that cell styles whose attributes have the same digits are not mixed up."""
-    colors = [
+    colors: list[RGB | list[RGB]] = [
         RGB(1, 11, 1),
         RGB(11, 1, 1),
         RGB(255, 0, 0),
