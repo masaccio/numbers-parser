@@ -1458,11 +1458,17 @@ class Cell(_CellStorageFlags, Cacheable):
         duration_style = DurationStyle(duration_format.duration_style)
         unit_largest = DurationUnits(duration_format.duration_unit_largest)
         unit_smallest = DurationUnits(duration_format.duration_unit_smallest)
-        if duration_format.use_automatic_duration_units:
-            unit_smallest, unit_largest = _auto_units(self._double or 0.0, duration_format)
-
         d = self._double or 0.0
-        dd = int(self._double or 0.0)
+        if (
+            duration_format.use_automatic_duration_units
+            or unit_smallest == DurationUnits.MILLISECOND
+        ):
+            # Round before splitting the value, as milliseconds can carry into larger units
+            d = round(d, 3)
+        if duration_format.use_automatic_duration_units:
+            unit_smallest, unit_largest = _auto_units(d, duration_format)
+
+        dd = int(d)
         dstr = []
 
         def unit_in_range(
