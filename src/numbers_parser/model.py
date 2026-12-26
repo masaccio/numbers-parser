@@ -155,6 +155,44 @@ class MergeCells:
         """Merge cells."""
         return [k for k, v in self._references.items() if self.is_merge_anchor(k)]
 
+    def shift(self, axis: int, start: int, count: int) -> None:
+        """
+        Move the merged ranges after inserting or deleting rows or columns.
+
+        Parameters
+        ----------
+        axis: int
+            ``0`` for rows and ``1`` for columns.
+        start: int
+            The first row or column that was inserted or deleted.
+        count: int
+            The number of rows or columns inserted, or, if negative, deleted.
+
+        """
+        ranges = [(anchor, self.size(anchor)) for anchor in self.merge_cells()]
+        self._references.clear()
+        for anchor, size in ranges:
+            first = [*anchor]
+            last = [anchor[0] + size[0] - 1, anchor[1] + size[1] - 1]
+            if count >= 0:
+                if first[axis] >= start:
+                    first[axis] += count
+                if last[axis] >= start:
+                    last[axis] += count
+            else:
+                end = start - count
+                first[axis] -= max(0, min(first[axis], end) - start)
+                last[axis] -= max(0, min(last[axis] + 1, end) - start)
+            num_rows = last[0] - first[0] + 1
+            num_cols = last[1] - first[1] + 1
+            if num_rows < 1 or num_cols < 1 or num_rows * num_cols == 1:
+                # No longer more than one cell
+                continue
+            for row in range(first[0], last[0] + 1):
+                for col in range(first[1], last[1] + 1):
+                    self.add_reference(row, col, (first[0], first[1], last[0], last[1]))
+            self.add_anchor(first[0], first[1], (num_rows, num_cols))
+
 
 class DataLists(Cacheable):
     """Model for TST.DataList with caching and key generation for new values."""
@@ -272,6 +310,7 @@ class NumbersModel(Cacheable):
             filepath = Path(DEFAULT_DOCUMENT)
         self.objects = ObjectStore(filepath, password)
         self._merge_cells: dict[int, MergeCells] = defaultdict(MergeCells)
+        self._modified_merges: set[int] = set()
         self._row_heights: dict[int, dict[int, int]] = {}
         self._col_widths: dict[int, dict[int, int]] = {}
         self._table_formats = DataLists(self, "format_table", "format")
@@ -1291,9 +1330,38 @@ class NumbersModel(Cacheable):
             )
             buckets.headers.append(header)
 
+    def mark_merges_modified(self, table_id: int) -> None:
+        """Record that the merged ranges differ from those in the source document."""
+        self._modified_merges.add(table_id)
+
+    def remove_stored_merges(self, table_id: int) -> None:
+        """
+        Remove merge ranges that take precedence over the merge region map.
+
+        Only the region map is written when saving, so ranges read from the source
+        document's formula store and dependency archives are out of date.
+        """
+        merge_owner = self.table_model(table_id).merge_owner
+        if len(merge_owner.formula_store.formulas) > 0:
+            merge_owner.formula_store.ClearField("formulas")
+
+        owner_id_map = self.owner_id_map()
+        table_base_id = self.table_base_id(table_id)
+        for formula_id in self.find_refs("FormulaOwnerDependenciesArchive"):
+            dependencies = self.get_object(formula_id, TSCEArchives.FormulaOwnerDependenciesArchive)
+            if dependencies.owner_kind != OwnerKind.MERGE_OWNER:
+                continue
+            back_dependency = dependencies.range_dependencies.back_dependency
+            for i in reversed(range(len(back_dependency))):
+                to_owner_id = back_dependency[i].internal_range_reference.owner_id
+                if owner_id_map[to_owner_id] == table_base_id:
+                    del back_dependency[i]
+
     def recalculate_merged_cells(self, table_id: int) -> None:
         """Recalculate merged-cell ranges for the table."""
         merge_cells = self.merge_cells(table_id)
+        if table_id in self._modified_merges:
+            self.remove_stored_merges(table_id)
 
         merge_map_id, merge_map = self.objects.create_object_from_dict(
             "CalculationEngine",
