@@ -1065,3 +1065,22 @@ def test_no_space_date_formats() -> None:
         if row[0].formula is None:
             continue
         assert row[0].formatted_value == row[1].value
+
+
+@pytest.mark.parametrize(
+    ("value", "expected"),
+    [
+        (3.25, "3.25E+00"),
+        (-1200.0, "-1.2E+03"),
+        (0.00001, "1E-05"),
+        (0.0, "0E+00"),
+        (1.23456789012345e20, "1.23456789012345E+20"),
+        (float("nan"), "NAN"),
+    ],
+)
+def test_scientific_automatic_decimals(value: float, expected: str) -> None:
+    """Test that scientific formats without decimal places only show used digits."""
+    table = Document().sheets[0].tables[0]
+    table.write(1, 1, value)
+    table.set_cell_formatting(1, 1, "scientific")
+    assert table.cell(1, 1).formatted_value == expected

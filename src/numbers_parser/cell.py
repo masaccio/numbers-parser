@@ -2286,6 +2286,9 @@ def _format_fraction(value: float, number_format: TSKArchives.FormatStructArchiv
 def _format_scientific(value: float, number_format: TSKArchives.FormatStructArchive) -> str:
     """Format scientific."""
     formatted_value = sigfig(value, sigfigs=MAX_SIGNIFICANT_DIGITS, warn=False)
+    if number_format.decimal_places >= DECIMAL_PLACES_AUTO and math.isfinite(formatted_value):
+        mantissa, exponent = f"{formatted_value:.{MAX_SIGNIFICANT_DIGITS - 1}E}".split("E")
+        return f"{mantissa.rstrip('0').rstrip('.')}E{exponent}"
     return f"{formatted_value:.{number_format.decimal_places}E}"
 
 
