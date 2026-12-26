@@ -1058,6 +1058,46 @@ def test_write_interactive_formats(configurable_save_file: Path) -> None:
     run_test_interactive_formats(configurable_save_file)
 
 
+@pytest.mark.parametrize(
+    ("first", "second", "expected"),
+    [
+        (("currency", {"currency_code": "USD"}), ("number", {"decimal_places": 3}), "1.000"),
+        (("currency", {}), ("percentage", {}), "100%"),
+        (("number", {"decimal_places": 3}), ("currency", {"currency_code": "USD"}), "$1.00"),
+        (("rating", {}), ("popup", {"popup_values": [1, 2]}), "1.0"),
+        (
+            ("slider", {"control_format": ControlFormattingType.CURRENCY}),
+            ("number", {"decimal_places": 1}),
+            "1.0",
+        ),
+    ],
+)
+def test_replace_cell_format(
+    configurable_save_file: Path,
+    first: tuple[str, dict[str, Any]],
+    second: tuple[str, dict[str, Any]],
+    expected: str,
+) -> None:
+    """Test that a new cell format replaces a format of a different type."""
+    doc = Document()
+    table = doc.sheets[0].tables[0]
+    table.write(1, 1, 1.0)
+    table.write(2, 1, 1.0)
+    table.set_cell_formatting(1, 1, first[0], **first[1])
+    table.set_cell_formatting(1, 1, second[0], **second[1])
+    table.set_cell_formatting(2, 1, second[0], **second[1])
+    assert table.cell(1, 1).formatted_value == expected
+    doc.save(configurable_save_file)
+
+    # The cell is stored as if the first format had never been used
+    table = Document(configurable_save_file).sheets[0].tables[0]
+    cell, ref_cell = table.cell(1, 1), table.cell(2, 1)
+    assert cell.formatted_value == expected
+    assert cell._type == ref_cell._type
+    assert cell._extra_bits == ref_cell._extra_bits
+    assert (cell._control_id is None) == (ref_cell._control_id is None)
+
+
 def test_no_space_date_formats() -> None:
     """Test date formats without spaces."""
     doc = Document("tests/data/date-format-nospace.numbers")
