@@ -6,6 +6,7 @@ from pathlib import Path
 import pytest
 
 from numbers_parser import Document, EmptyCell
+from numbers_parser.cell import _pack_decimal128, _unpack_decimal128
 from numbers_parser.constants import EPOCH, MAX_COL_COUNT, MAX_ROW_COUNT
 
 
@@ -111,3 +112,32 @@ def test_large_table(configurable_save_file: Path) -> None:
     assert len(data[299]) == 300
     assert table.cell(0, 0).value == "wide"
     assert table.cell(299, 299).value == "wide"
+
+
+@pytest.mark.parametrize(
+    "value",
+    [
+        0.0,
+        0.1,
+        1000.0,
+        -123.456,
+        0.000190864972793108,
+        1.23456789012345e-20,
+        987654321098765.0,
+        0.1 + 0.2,
+        1.7976931348623157e308,
+        2.2250738585072014e-308,
+        5e-324,
+    ],
+)
+def test_decimal128_exact(value: float) -> None:
+    """Test that numbers are unchanged when they are stored and read."""
+    assert _unpack_decimal128(_pack_decimal128(value)) == value
+    assert _unpack_decimal128(_pack_decimal128(-value)) == -value
+
+
+@pytest.mark.parametrize("value", [float("nan"), float("inf"), float("-inf")])
+def test_decimal128_non_finite(value: float) -> None:
+    """Test that numbers without a decimal value are rejected."""
+    with pytest.raises(ValueError, match="cannot store non-finite number"):
+        _pack_decimal128(value)
