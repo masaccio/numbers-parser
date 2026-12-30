@@ -1590,12 +1590,12 @@ class Table(Cacheable):
         if not isinstance(num_rows, int) or num_rows < 1:
             msg = "Number of rows must be a positive integer"
             raise ValueError(msg)
-        if num_rows > self.num_rows:
-            msg = "Cannot delete more rows than the table contains"
-            raise ValueError(msg)
         if start_row is not None and (start_row < 0 or start_row >= self.num_rows):
             msg = "Row number not in range for table"
             raise IndexError(msg)
+        if num_rows > self.num_rows - (start_row or 0):
+            msg = "Cannot delete more rows than the table contains"
+            raise ValueError(msg)
 
         if start_row is not None:
             del self._data[start_row : start_row + num_rows]
@@ -1639,12 +1639,12 @@ class Table(Cacheable):
         if not isinstance(num_cols, int) or num_cols < 1:
             msg = "Number of columns must be a positive integer"
             raise ValueError(msg)
-        if num_cols > self.num_cols:
-            msg = "Cannot delete more columns than the table contains"
-            raise ValueError(msg)
         if start_col is not None and (start_col < 0 or start_col >= self.num_cols):
             msg = "Column number not in range for table"
             raise IndexError(msg)
+        if num_cols > self.num_cols - (start_col or 0):
+            msg = "Cannot delete more columns than the table contains"
+            raise ValueError(msg)
 
         for row in range(self.num_rows):
             if start_col is not None:
