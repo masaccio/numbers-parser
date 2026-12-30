@@ -1065,3 +1065,16 @@ def test_no_space_date_formats() -> None:
         if row[0].formula is None:
             continue
         assert row[0].formatted_value == row[1].value
+
+
+@pytest.mark.parametrize(
+    ("value", "places", "expected"),
+    [(0.4, 0, "0"), (-0.4, 0, "0"), (0.4, 4, "0000")],
+)
+def test_base_format_rounds_to_zero(value: float, places: int, expected: str) -> None:
+    """A value that rounds to zero is shown as zero in a base format."""
+    doc = Document()
+    table = doc.default_table
+    table.write(0, 0, value)
+    table.set_cell_formatting(0, 0, "base", base=16, base_places=places)
+    assert table.cell(0, 0).formatted_value == expected
