@@ -2222,10 +2222,9 @@ def _twos_complement(value: int, base: int) -> str:
 
 def _format_base(value: float, number_format: TSKArchives.FormatStructArchive) -> str:
     """Format base."""
+    value = round(value)
     if value == 0:
         return "0".zfill(number_format.base_places)
-
-    value = round(value)
 
     is_negative = False
     if not number_format.base_use_minus_sign and number_format.base in [2, 8, 16]:
