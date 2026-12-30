@@ -369,3 +369,26 @@ def test_edit_table_rows_columns(configurable_save_file: Path) -> None:
     for row, cells in enumerate(table.iter_rows()):
         for col, _ in enumerate(cells):
             assert table.cell(row, col).formatted_value == ref_values[row][col]
+
+
+@pytest.mark.parametrize(
+    ("method", "kwargs"),
+    [
+        ("delete_row", {"num_rows": 3, "start_row": 3}),
+        ("delete_column", {"num_cols": 3, "start_col": 3}),
+    ],
+)
+def test_delete_past_end_of_table(
+    configurable_save_file: Path, method: str, kwargs: dict[str, int],
+) -> None:
+    """Deleting past the last row or column is rejected and leaves the table intact."""
+    doc = Document(num_rows=5, num_cols=5)
+    table = doc.default_table
+
+    with pytest.raises(ValueError, match="Cannot delete more"):
+        getattr(table, method)(**kwargs)
+
+    assert (table.num_rows, table.num_cols) == (5, 5)
+    doc.save(configurable_save_file)
+    table = Document(configurable_save_file).default_table
+    assert (table.num_rows, table.num_cols) == (5, 5)
