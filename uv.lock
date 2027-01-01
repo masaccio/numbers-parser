@@ -2097,15 +2097,15 @@ wheels = [
 
 [[package]]
 name = "pytest-check"
-version = "3.1.0"
+version = "3.2.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "packaging" },
     { name = "pytest" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/ef/20/98d1f7e561a62ff5db56600bbf5036be0d493942d1fbe799a3398923eb7b/pytest_check-3.1.0.tar.gz", hash = "sha256:fa984e984a894bbfb610f2e27a2a42ccc049beafd5bde1e693dbe74daf4fbfd1", size = 51134, upload-time = "2026-11-18T05:00:48.861Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/7c/e5/c24a49b1e29ffa580ffea84ab162d81f7007195bbeb6c24aa7e8ac1b3816/pytest_check-3.2.0.tar.gz", hash = "sha256:ffabc44c0df9a3fe85e58b2bd05895677d2a9c0a32298e16b6b9b0103cf9c3c3", size = 54677, upload-time = "2026-12-03T05:34:19.671Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/f0/e0/380f597aff49b86d16aa35a9c5a8dc2503ffd9c5e426e235940ad7081b58/pytest_check-3.1.0-py3-none-any.whl", hash = "sha256:d99d6978879a3fee2983a11d3663a7b8a0559db09c834677e68642659e0b0960", size = 24064, upload-time = "2026-11-18T05:00:47.643Z" },
+    { url = "https://files.pythonhosted.org/packages/1e/00/77fe751a0e0d51a713bf3b90284f6aadc0678e8f40ccd22bce6758fa56be/pytest_check-3.2.0-py3-none-any.whl", hash = "sha256:aeb7a7c3216f08a5f49eb6b5b9076c2ac5f28901293289925c899c64c17b613c", size = 24628, upload-time = "2026-12-03T05:34:18.806Z" },
 ]
 
 [[package]]
