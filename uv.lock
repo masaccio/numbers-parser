@@ -2424,11 +2424,11 @@ wheels = [
 
 [[package]]
 name = "sigfig"
-version = "1.4.0"
+version = "1.4.2"
 source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/a0/c6/7e95274893ed7d3feebcac579118adf261cc8131c229894728a8a836f7cd/sigfig-1.4.0.tar.gz", hash = "sha256:ea818f83bffa2ee4d1dce7d4afcfddc03a9214b8aa952be4ad47b4996eba8e70", size = 15054, upload-time = "2026-09-18T22:14:54.202Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/39/3f/e2fe048ca2cb09a031f68a5a078974396004c56fb01499ed6460b8e682a8/sigfig-1.4.2.tar.gz", hash = "sha256:81562be6c21b86c60140e1bb34b01c4786fefe2485430274e96198293311d93a", size = 15362, upload-time = "2026-12-23T04:50:21.224Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/c0/93/fbe36f913998a5cca35faa4745a14da772d447b232e45537890aa239c9f5/sigfig-1.4.0-py3-none-any.whl", hash = "sha256:e83b34779a66b492067a2fff63532c810dc5e68184ae8d98b666fad4397d2823", size = 10859, upload-time = "2026-09-18T22:14:53.026Z" },
+    { url = "https://files.pythonhosted.org/packages/e7/26/75403006e9be4e0cacc824fd36b1937a9c5c6f4b13d1100044c85f66113e/sigfig-1.4.2-py3-none-any.whl", hash = "sha256:ab64274679c8d8563093795b226c16524972d65fca88f022c85560853bc226f4", size = 10966, upload-time = "2026-12-23T04:50:20.009Z" },
 ]
 
 [[package]]
