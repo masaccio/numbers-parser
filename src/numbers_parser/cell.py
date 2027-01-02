@@ -80,6 +80,9 @@ from numbers_parser.xrefs import xl_range
 logger = logging.getLogger(__package__)  # pylint: disable=invalid-name
 debug = logger.debug
 
+# Bits of Cell._extra_bits that record which data formats are set (see Cell._to_buffer)
+FORMAT_EXTRA_BITS = 0b1000_1010_1111
+
 
 class BackgroundImage:
     """
@@ -1545,9 +1548,21 @@ class Cell(_CellStorageFlags, Cacheable):
         is_currency: bool = False,
     ) -> None:
         """Set formatting."""
+        # Formats of other types take precedence if they are not removed
+        self._num_format_id = None
+        self._currency_format_id = None
+        self._date_format_id = None
+        self._duration_format_id = None
+        self._text_format_id = None
+        self._bool_format_id = None
+        self._control_id = None
+        self._extra_bits &= ~FORMAT_EXTRA_BITS
+
         self._is_currency = is_currency
         if is_currency:
             self._type = CellType.CURRENCY
+        elif self._type == CellType.CURRENCY:
+            self._type = CellType.NUMBER
         if format_type == FormattingType.CURRENCY:
             self._currency_format_id = format_id
         elif format_type == FormattingType.TICKBOX:
